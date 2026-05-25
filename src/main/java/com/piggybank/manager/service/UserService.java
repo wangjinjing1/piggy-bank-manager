@@ -73,7 +73,7 @@ public class UserService {
         user.setUsernameCipher(cryptoUtil.encrypt(username));
         user.setPasswordCipher(cryptoUtil.encrypt(password));
         user.setEmail(email);
-        user.setRole(role);
+        user.setRole(normalizeRole(role));
         user.setEnabled(true);
         user.setCreatedAt(LocalDateTime.now());
         user.setUpdatedAt(LocalDateTime.now());
@@ -81,7 +81,7 @@ public class UserService {
         return user;
     }
 
-    public AppUser updateUser(Long id, String username, String password, String email) {
+    public AppUser updateUser(Long id, String username, String password, String email, String role) {
         AppUser user = userMapper.selectById(id);
         if (user == null) {
             throw new IllegalArgumentException("用户不存在");
@@ -95,6 +95,7 @@ public class UserService {
             user.setPasswordCipher(cryptoUtil.encrypt(password));
         }
         user.setEmail(email);
+        user.setRole(normalizeRole(role));
         user.setUpdatedAt(LocalDateTime.now());
         userMapper.updateById(user);
         return user;
@@ -154,6 +155,10 @@ public class UserService {
                 .filter(user -> username.equals(cryptoUtil.decrypt(user.getUsernameCipher())))
                 .findFirst()
                 .orElse(null);
+    }
+
+    private String normalizeRole(String role) {
+        return "ADMIN".equalsIgnoreCase(role) ? "ADMIN" : "USER";
     }
 
     private String createToken(Long userId, String username, String role) {

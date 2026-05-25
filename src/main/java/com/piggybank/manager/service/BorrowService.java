@@ -223,6 +223,27 @@ public class BorrowService {
         return Map.of("used", Boolean.TRUE.equals(link.getUsed()));
     }
 
+    public Map<String, Object> latestPublicContact(String token, String borrowerName) {
+        BorrowLink link = linkMapper.selectOne(new LambdaQueryWrapper<BorrowLink>().eq(BorrowLink::getToken, token));
+        if (link == null) {
+            throw new IllegalArgumentException("链接不存在");
+        }
+        if (!StringUtils.hasText(borrowerName)) {
+            return Map.of();
+        }
+        BorrowBill bill = billMapper.selectList(new LambdaQueryWrapper<BorrowBill>()
+                        .eq(BorrowBill::getOwnerUserId, link.getOwnerUserId())
+                        .eq(BorrowBill::getBorrowerName, borrowerName)
+                        .orderByDesc(BorrowBill::getCreatedAt))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        if (bill == null) {
+            return Map.of();
+        }
+        return Map.of("phone", blankToEmpty(bill.getPhone()), "email", blankToEmpty(bill.getEmail()));
+    }
+
     @Transactional
     public BorrowBill submitPublic(String token, BillDtos.PublicBorrowRequest request) {
         // 匿名链接提交和标记已使用必须在同一事务里完成，防止链接被重复使用。
@@ -381,6 +402,10 @@ public class BorrowService {
 
     private String normalizeStatus(String status) {
         return "VOID".equalsIgnoreCase(status) ? "VOID" : "NORMAL";
+    }
+
+    private String blankToEmpty(String value) {
+        return value == null ? "" : value;
     }
 
     private <T> Map<String, Object> page(List<T> items, int page, int size) {

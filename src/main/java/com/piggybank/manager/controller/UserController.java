@@ -33,14 +33,14 @@ public class UserController {
     @PostMapping
     public ApiResponse<?> create(@Valid @RequestBody AuthDtos.CreateUserRequest request) {
         requireAdmin();
-        var user = userService.createUser(request.getUsername(), request.getPassword(), request.getEmail(), "USER");
+        var user = userService.createUser(request.getUsername(), request.getPassword(), request.getEmail(), request.getRole());
         return ApiResponse.ok(userMap(user.getId(), request.getUsername(), user.getRole()));
     }
 
     @PutMapping("/{id}")
     public ApiResponse<?> update(@PathVariable Long id, @Valid @RequestBody AuthDtos.UpdateUserRequest request) {
         requireAdmin();
-        var user = userService.updateUser(id, request.getUsername(), request.getPassword(), request.getEmail());
+        var user = userService.updateUser(id, request.getUsername(), request.getPassword(), request.getEmail(), request.getRole());
         return ApiResponse.ok(userMap(user.getId(), request.getUsername(), user.getRole()));
     }
 

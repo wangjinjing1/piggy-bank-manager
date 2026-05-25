@@ -5,6 +5,7 @@ import com.piggybank.manager.dto.BillDtos;
 import com.piggybank.manager.service.BorrowService;
 import com.piggybank.manager.service.DepositService;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,6 +27,11 @@ public class PublicController {
     @GetMapping("/borrow-links/{token}")
     public ApiResponse<?> borrowLink(@PathVariable String token) {
         return ApiResponse.ok(borrowService.linkStatus(token));
+    }
+
+    @GetMapping("/borrow-links/{token}/latest-contact")
+    public ApiResponse<?> borrowContact(@PathVariable String token, @RequestParam String name) {
+        return ApiResponse.ok(borrowService.latestPublicContact(token, name));
     }
 
     @PostMapping("/borrow-links/{token}/submit")

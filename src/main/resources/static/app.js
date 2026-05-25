@@ -9,6 +9,8 @@ const api = async (url, options = {}) => {
 };
 
 const queryString = (query) => new URLSearchParams(Object.entries(query).filter(([, value]) => value)).toString();
+const DEFAULT_PAGE_SIZE = 10;
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 const pad2 = (value) => String(value).padStart(2, '0');
 const formatDateValue = (value) => {
   if (!value) return '';
@@ -38,10 +40,11 @@ Vue.createApp({
       showMessage: false, messageTitle: '', messageText: '', messageCopyText: '',
       loginForm: { username: '', password: '' },
       borrows: [], overdueGroups: [], deposits: [], users: [], blacklists: [],
-      borrowPage: { page: 1, size: 5, total: 0 },
-      depositPage: { page: 1, size: 5, total: 0 },
-      borrowQuery: { borrowerName: '', phone: '', email: '', borrowStartDate: '', borrowEndDate: '', dueStartDate: '', dueEndDate: '', page: 1, size: 5 },
-      depositQuery: { depositorName: '', bank: '', depositStartDate: '', depositEndDate: '', dueStartDate: '', dueEndDate: '', page: 1, size: 5 },
+      pageSizeOptions: PAGE_SIZE_OPTIONS,
+      borrowPage: { page: 1, size: DEFAULT_PAGE_SIZE, total: 0 },
+      depositPage: { page: 1, size: DEFAULT_PAGE_SIZE, total: 0 },
+      borrowQuery: { borrowerName: '', phone: '', email: '', borrowStartDate: '', borrowEndDate: '', dueStartDate: '', dueEndDate: '', page: 1, size: DEFAULT_PAGE_SIZE },
+      depositQuery: { depositorName: '', bank: '', depositStartDate: '', depositEndDate: '', dueStartDate: '', dueEndDate: '', page: 1, size: DEFAULT_PAGE_SIZE },
       showBorrow: false, showDeposit: false, showUser: false, showRepay: false, showWithdraw: false, showDetail: false,
       activeBill: null,
       detailType: 'BORROW',
@@ -51,7 +54,7 @@ Vue.createApp({
       repayForm: { amount: null, repaymentDate: today, remark: '' },
       depositForm: { id: null, ownerUserId: null, depositorName: '', billType: 'DEPOSIT', amount: null, bank: '', depositDate: today, dueDate: '9999-12-31', status: 'NORMAL', remark: '' },
       withdrawForm: { depositorName: '', amount: null, withdrawalDate: today, remark: '' },
-      userForm: { userId: null, username: '', password: '', email: '' },
+      userForm: { userId: null, username: '', password: '', email: '', role: 'USER' },
       reportQuery: { type: 'BORROW', startDate: '', endDate: '9999-12-31', name: '', page: 1, size: 10 },
       report: { total: 0, groups: { items: [], total: 0, page: 1, size: 10 } }
     };
@@ -88,10 +91,11 @@ Vue.createApp({
         const data = await api('/api/auth/login', { method: 'POST', body: JSON.stringify(this.loginForm) });
         this.token = data.token; this.me = data;
         localStorage.setItem('token', data.token); localStorage.setItem('me', JSON.stringify(data));
+        this.resetListState();
         await this.refresh();
       });
     },
-    logout() { localStorage.clear(); this.token = ''; this.me = {}; },
+    logout() { localStorage.clear(); this.token = ''; this.me = {}; this.resetListState(); },
     async refresh() { await Promise.all([this.loadBorrows(), this.loadDeposits()]); },
     async ensureUsersForAdmin() {
       if (this.me.role === 'ADMIN' && this.users.length === 0) {
@@ -114,11 +118,11 @@ Vue.createApp({
     async loadUsers() { this.users = await api('/api/users'); },
     async loadBlacklist() { this.blacklists = await api('/api/security/blacklist'); },
     async resetBorrowQuery() {
-      this.borrowQuery = { borrowerName: '', phone: '', email: '', borrowStartDate: '', borrowEndDate: '', dueStartDate: '', dueEndDate: '', page: 1, size: 5 };
+      this.borrowQuery = { borrowerName: '', phone: '', email: '', borrowStartDate: '', borrowEndDate: '', dueStartDate: '', dueEndDate: '', page: 1, size: this.borrowQuery.size || DEFAULT_PAGE_SIZE };
       await this.loadBorrows();
     },
     async resetDepositQuery() {
-      this.depositQuery = { depositorName: '', bank: '', depositStartDate: '', depositEndDate: '', dueStartDate: '', dueEndDate: '', page: 1, size: 5 };
+      this.depositQuery = { depositorName: '', bank: '', depositStartDate: '', depositEndDate: '', dueStartDate: '', dueEndDate: '', page: 1, size: this.depositQuery.size || DEFAULT_PAGE_SIZE };
       await this.loadDeposits();
     },
     async changeBorrowPage(delta) {
@@ -127,10 +131,18 @@ Vue.createApp({
       this.borrowQuery.page = next;
       await this.loadBorrows();
     },
+    async changeBorrowSize() {
+      this.borrowQuery.page = 1;
+      await this.loadBorrows();
+    },
     async changeDepositPage(delta) {
       const next = this.depositQuery.page + delta;
       if (next < 1 || next > this.pageCount(this.depositPage.total, this.depositQuery.size)) return;
       this.depositQuery.page = next;
+      await this.loadDeposits();
+    },
+    async changeDepositSize() {
+      this.depositQuery.page = 1;
       await this.loadDeposits();
     },
     openBorrow(borrow) {
@@ -171,8 +183,8 @@ Vue.createApp({
     },
     openUser(user) {
       this.userForm = user
-        ? { userId: user.userId, username: user.username, password: '', email: user.email || '' }
-        : { userId: null, username: '', password: '', email: '' };
+        ? { userId: user.userId, username: user.username, password: '', email: user.email || '', role: user.role || 'USER' }
+        : { userId: null, username: '', password: '', email: '', role: 'USER' };
       this.showUser = true;
     },
     async saveBorrow() {
@@ -235,13 +247,14 @@ Vue.createApp({
           await api(`/api/users/${this.userForm.userId}`, { method: 'PUT', body: JSON.stringify(this.userForm) });
           if (this.userForm.userId === this.me.userId) {
             this.me.username = this.userForm.username;
+            this.me.role = this.userForm.role;
             localStorage.setItem('me', JSON.stringify(this.me));
           }
         } else {
           await api('/api/users', { method: 'POST', body: JSON.stringify(this.userForm) });
         }
         this.showUser = false;
-        this.userForm = { userId: null, username: '', password: '', email: '' };
+        this.userForm = { userId: null, username: '', password: '', email: '', role: 'USER' };
         await this.loadUsers();
       });
     },
@@ -294,6 +307,10 @@ Vue.createApp({
     async changeReportType() {
       this.reportQuery.page = 1;
       this.report = { total: 0, groups: { items: [], total: 0, page: 1, size: this.reportQuery.size } };
+      await this.loadReport();
+    },
+    async changeReportSize() {
+      this.reportQuery.page = 1;
       await this.loadReport();
     },
     async changeReportPage(delta) {
@@ -366,6 +383,16 @@ Vue.createApp({
       });
     },
     money(v) { return Number(v || 0).toLocaleString('zh-CN', { style: 'currency', currency: 'CNY' }); },
+    resetListState() {
+      this.view = 'borrow';
+      this.borrows = []; this.overdueGroups = []; this.deposits = []; this.users = []; this.blacklists = [];
+      this.borrowQuery = { borrowerName: '', phone: '', email: '', borrowStartDate: '', borrowEndDate: '', dueStartDate: '', dueEndDate: '', page: 1, size: DEFAULT_PAGE_SIZE };
+      this.depositQuery = { depositorName: '', bank: '', depositStartDate: '', depositEndDate: '', dueStartDate: '', dueEndDate: '', page: 1, size: DEFAULT_PAGE_SIZE };
+      this.reportQuery = { type: 'BORROW', startDate: '', endDate: '9999-12-31', name: '', page: 1, size: DEFAULT_PAGE_SIZE };
+      this.borrowPage = { page: 1, size: DEFAULT_PAGE_SIZE, total: 0 };
+      this.depositPage = { page: 1, size: DEFAULT_PAGE_SIZE, total: 0 };
+      this.report = { total: 0, groups: { items: [], total: 0, page: 1, size: DEFAULT_PAGE_SIZE } };
+    },
     usernameById(id) {
       if (!id) return '-';
       if (Number(id) === Number(this.me.userId)) return this.me.username || '-';
@@ -375,6 +402,7 @@ Vue.createApp({
     formatDate(v) { return formatDateValue(v); },
     formatDateTime(v) { return formatDateTimeValue(v); },
     statusText(s) { return s === 'VOID' ? '作废' : '正常'; },
+    roleText(role) { return role === 'ADMIN' ? '管理员' : '普通用户'; },
     depositBillTypeText(type, amount) { return type === 'WITHDRAW' || Number(amount) < 0 ? '取钱' : '存钱'; },
     auditText(s) { return ({ APPROVED: '已通过', PENDING: '待审核', REJECTED: '已拒绝' })[s] || s; },
     mailStatusText(s) { return ({ NOT_SENT: '未发送', SENT: '已发送', FAILED: '发送失败' })[s] || '未发送'; }
