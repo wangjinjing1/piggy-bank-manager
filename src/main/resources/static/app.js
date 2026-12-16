@@ -57,7 +57,7 @@ Vue.createApp({
       token: localStorage.getItem('token') || '',
       me: JSON.parse(localStorage.getItem('me') || '{}'),
       view: 'borrow',
-      settingsOpen: true,
+      settingsOpen: !window.matchMedia('(max-width: 760px)').matches,
       titles: { borrow: '借账单', overdue: '逾期借条', deposit: '存账单', report: '统计导出', users: '用户管理', blacklist: 'IP 黑名单' },
       error: '',
       showMessage: false, messageTitle: '', messageText: '', messageCopyText: '',

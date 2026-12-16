@@ -70,8 +70,8 @@
           <label>借款人<input v-model.trim="borrowQuery.borrowerName" placeholder="请输入借款人姓名"></label>
           <label>手机号<input v-model.trim="borrowQuery.phone" placeholder="请输入手机号"></label>
           <label>邮箱<input v-model.trim="borrowQuery.email" placeholder="请输入邮箱"></label>
-          <fieldset class="date-range"><legend>借款日期</legend><div class="range-inputs"><input type="date" v-model="borrowQuery.borrowStartDate" aria-label="借款日期开始"><span>—</span><input type="date" v-model="borrowQuery.borrowEndDate" aria-label="借款日期结束"></div></fieldset>
-          <fieldset class="date-range"><legend>还款日期</legend><div class="range-inputs"><input type="date" v-model="borrowQuery.dueStartDate" aria-label="还款日期开始"><span>—</span><input type="date" v-model="borrowQuery.dueEndDate" aria-label="还款日期结束"></div></fieldset>
+          <fieldset class="date-range"><legend>借款日期</legend><div class="range-inputs"><span class="date-field"><input type="date" v-model="borrowQuery.borrowStartDate" aria-label="借款日期开始"><span v-if="!borrowQuery.borrowStartDate">年/月/日</span></span><span>—</span><span class="date-field"><input type="date" v-model="borrowQuery.borrowEndDate" aria-label="借款日期结束"><span v-if="!borrowQuery.borrowEndDate">年/月/日</span></span></div></fieldset>
+          <fieldset class="date-range"><legend>还款日期</legend><div class="range-inputs"><span class="date-field"><input type="date" v-model="borrowQuery.dueStartDate" aria-label="还款日期开始"><span v-if="!borrowQuery.dueStartDate">年/月/日</span></span><span>—</span><span class="date-field"><input type="date" v-model="borrowQuery.dueEndDate" aria-label="还款日期结束"><span v-if="!borrowQuery.dueEndDate">年/月/日</span></span></div></fieldset>
           <div class="filter-actions">
             <button class="primary" @click="borrowQuery.page=1">查询</button>
             <button type="button" @click="resetBorrowQuery">重置</button>
@@ -145,8 +145,8 @@
         <form class="filters ledger-filters deposit-filters" @submit.prevent="depositQuery.page=1;loadDeposits()">
           <label>存款人<input v-model.trim="depositQuery.depositorName"></label>
           <label>存款银行<input v-model.trim="depositQuery.bank"></label>
-          <fieldset class="date-range"><legend>存款日期</legend><div class="range-inputs"><input type="date" v-model="depositQuery.depositStartDate" aria-label="存款日期开始"><span>—</span><input type="date" v-model="depositQuery.depositEndDate" aria-label="存款日期结束"></div></fieldset>
-          <fieldset class="date-range"><legend>到期日期</legend><div class="range-inputs"><input type="date" v-model="depositQuery.dueStartDate" aria-label="到期日期开始"><span>—</span><input type="date" v-model="depositQuery.dueEndDate" aria-label="到期日期结束"></div></fieldset>
+          <fieldset class="date-range"><legend>存款日期</legend><div class="range-inputs"><span class="date-field"><input type="date" v-model="depositQuery.depositStartDate" aria-label="存款日期开始"><span v-if="!depositQuery.depositStartDate">年/月/日</span></span><span>—</span><span class="date-field"><input type="date" v-model="depositQuery.depositEndDate" aria-label="存款日期结束"><span v-if="!depositQuery.depositEndDate">年/月/日</span></span></div></fieldset>
+          <fieldset class="date-range"><legend>到期日期</legend><div class="range-inputs"><span class="date-field"><input type="date" v-model="depositQuery.dueStartDate" aria-label="到期日期开始"><span v-if="!depositQuery.dueStartDate">年/月/日</span></span><span>—</span><span class="date-field"><input type="date" v-model="depositQuery.dueEndDate" aria-label="到期日期结束"><span v-if="!depositQuery.dueEndDate">年/月/日</span></span></div></fieldset>
           <div class="filter-actions">
             <button class="primary" @click="depositQuery.page=1">查询</button>
             <button type="button" @click="resetDepositQuery">重置</button>
@@ -185,8 +185,8 @@
       <div v-if="view==='report'" class="report">
         <form class="filters" @submit.prevent="loadReport">
           <label>类型<select v-model="reportQuery.type" @change="changeReportType"><option value="BORROW">借款</option><option value="DEPOSIT">存款</option></select></label>
-          <label>开始日期<span class="date-field"><input type="date" v-model="reportQuery.startDate"><span>{{ reportQuery.startDate ? formatDate(reportQuery.startDate) : '年 / 月 / 日' }}</span></span></label>
-          <label>结束日期<span class="date-field"><input type="date" v-model="reportQuery.endDate"><span>{{ reportQuery.endDate ? formatDate(reportQuery.endDate) : '年 / 月 / 日' }}</span></span></label>
+          <label>开始日期<span class="date-field"><input type="date" v-model="reportQuery.startDate"><span>{{ reportQuery.startDate ? formatDate(reportQuery.startDate) : '年/月/日' }}</span></span></label>
+          <label>结束日期<span class="date-field"><input type="date" v-model="reportQuery.endDate"><span>{{ reportQuery.endDate ? formatDate(reportQuery.endDate) : '年/月/日' }}</span></span></label>
           <label>借/存款人<input v-model.trim="reportQuery.name" :placeholder="reportQuery.type==='BORROW' ? '借款人' : '存款人'"></label>
           <div class="filter-actions">
             <button class="primary">查询</button>
@@ -245,8 +245,8 @@
         <label>手机号<input v-model.trim="borrowForm.phone" required></label>
         <label>邮箱<input type="email" v-model.trim="borrowForm.email" required></label>
         <label>借款金额<input type="number" min="0.01" step="0.01" v-model.number="borrowForm.amount" required></label>
-        <label>借款日期<span class="date-field"><input type="date" v-model="borrowForm.borrowDate" required><span v-if="!borrowForm.borrowDate">年 / 月 / 日</span></span></label>
-        <label>还款日期<span class="date-field"><input type="date" v-model="borrowForm.dueDate"><span v-if="!borrowForm.dueDate">年 / 月 / 日</span></span></label>
+        <label>借款日期<span class="date-field"><input type="date" v-model="borrowForm.borrowDate" required><span v-if="!borrowForm.borrowDate">年/月/日</span></span></label>
+        <label>还款日期<span class="date-field"><input type="date" v-model="borrowForm.dueDate"><span v-if="!borrowForm.dueDate">年/月/日</span></span></label>
         <label>备注<input v-model.trim="borrowForm.remark" maxlength="100"></label>
         <p class="hint">不确定还款日期时保留 9999-12-31。</p>
         <div class="modal-actions"><button type="button" @click="showBorrow=false">取消</button><button class="primary">保存</button></div>
@@ -259,8 +259,8 @@
         <label>类型<input :value="depositBillTypeText(depositForm.billType, depositForm.amount)" disabled></label>
         <label>{{ depositForm.billType==='WITHDRAW' ? '取钱金额' : '存款金额' }}<input type="number" :min="depositForm.billType==='WITHDRAW' ? null : '0.01'" :max="depositForm.billType==='WITHDRAW' ? '-0.01' : null" step="0.01" v-model.number="depositForm.amount" required></label>
         <label>存款银行<input v-model.trim="depositForm.bank" required></label>
-        <label>存款时间<span class="date-field"><input type="date" v-model="depositForm.depositDate" required><span v-if="!depositForm.depositDate">年 / 月 / 日</span></span></label>
-        <label>到期时间<span class="date-field"><input type="date" v-model="depositForm.dueDate" required><span v-if="!depositForm.dueDate">年 / 月 / 日</span></span></label>
+        <label>存款时间<span class="date-field"><input type="date" v-model="depositForm.depositDate" required><span v-if="!depositForm.depositDate">年/月/日</span></span></label>
+        <label>到期时间<span class="date-field"><input type="date" v-model="depositForm.dueDate" required><span v-if="!depositForm.dueDate">年/月/日</span></span></label>
         <label>状态<select v-model="depositForm.status"><option value="NORMAL">正常</option><option value="VOID">作废</option></select></label>
         <label>备注<input v-model.trim="depositForm.remark" maxlength="100"></label>
         <div class="modal-actions"><button type="button" @click="showDeposit=false">取消</button><button class="primary">保存</button></div>
@@ -270,7 +270,7 @@
         <h2>借账单还款</h2>
         <p class="hint">当前待还：{{ money(activeBill?.remainingAmount) }}</p>
         <label>还款金额<input type="number" min="0.01" step="0.01" v-model.number="repayForm.amount" required></label>
-        <label>还款日期<span class="date-field"><input type="date" v-model="repayForm.repaymentDate" required><span v-if="!repayForm.repaymentDate">年 / 月 / 日</span></span></label>
+        <label>还款日期<span class="date-field"><input type="date" v-model="repayForm.repaymentDate" required><span v-if="!repayForm.repaymentDate">年/月/日</span></span></label>
         <label>备注<input v-model.trim="repayForm.remark" maxlength="100"></label>
         <div class="modal-actions"><button type="button" @click="showRepay=false">取消</button><button class="primary">保存</button></div>
       </form>
@@ -279,7 +279,7 @@
         <h2>取钱</h2>
         <label>用户名<input v-model.trim="withdrawForm.depositorName" required></label>
         <label>取款金额<input type="number" min="0.01" step="0.01" v-model.number="withdrawForm.amount" required></label>
-        <label>取款日期<span class="date-field"><input type="date" v-model="withdrawForm.withdrawalDate" required><span v-if="!withdrawForm.withdrawalDate">年 / 月 / 日</span></span></label>
+        <label>取款日期<span class="date-field"><input type="date" v-model="withdrawForm.withdrawalDate" required><span v-if="!withdrawForm.withdrawalDate">年/月/日</span></span></label>
         <label>备注<input v-model.trim="withdrawForm.remark" maxlength="100" required></label>
         <div class="modal-actions"><button type="button" @click="showWithdraw=false">取消</button><button class="primary">保存</button></div>
       </form>
