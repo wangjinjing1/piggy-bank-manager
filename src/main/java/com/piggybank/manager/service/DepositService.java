@@ -180,7 +180,7 @@ public class DepositService {
                 .ge(start != null, DepositBill::getDepositDate, start)
                 .le(DepositBill::getDepositDate, end == null ? FAR_FUTURE : end)
                 .like(StringUtils.hasText(name), DepositBill::getDepositorName, name)
-                .orderByDesc(DepositBill::getDepositDate));
+                .orderByDesc(DepositBill::getCreatedAt));
     }
 
     public BigDecimal sum(List<DepositBill> bills) {
@@ -200,6 +200,7 @@ public class DepositService {
                     data.put("items", bills);
                     return data;
                 })
+                .filter(group -> ((BigDecimal) group.get("total")).compareTo(BigDecimal.ZERO) != 0)
                 .toList();
         BigDecimal total = groups.stream()
                 .map(item -> (BigDecimal) item.get("total"))

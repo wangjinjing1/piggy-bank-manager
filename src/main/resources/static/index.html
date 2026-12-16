@@ -270,7 +270,7 @@
           <span v-if="detailType==='DEPOSIT' && detail.bill.depositorName">存款人：{{ detail.bill.depositorName }}</span>
           <span v-if="detailType==='DEPOSIT'">类型：{{ depositBillTypeText(detail.bill.billType, detail.bill.amount) }}</span>
           <span v-if="detailType==='DEPOSIT'">银行：{{ detail.bill.bank }}</span>
-          <span>金额：{{ money(detail.bill.amount) }}</span>
+          <span>{{ detailAmountLabel }}：{{ money(detail.bill.amount) }}</span>
           <span v-if="detail.bill.paidAmount !== undefined">已还：{{ money(detail.bill.paidAmount || 0) }}</span>
           <span v-if="detail.bill.remainingAmount !== undefined">待还：{{ money(detail.bill.remainingAmount) }}</span>
           <span v-if="detail.bill.borrowDate">借款日：{{ formatDate(detail.bill.borrowDate) }}</span>
@@ -288,15 +288,15 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>金额</th><th>日期</th><th>备注</th><th>创建时间</th><th v-if="detail.repayments">操作</th></tr></thead>
+            <thead><tr><th>金额</th><th v-if="showReportBorrowActions">已还金额</th><th>日期</th><th>备注</th><th>创建时间</th><th v-if="detail.repayments || showReportBorrowActions">操作</th></tr></thead>
             <tbody>
-            <tr v-for="r in detailRecords" :key="r.id"><td>{{ money(r.amount) }}</td><td>{{ formatDate(r.repaymentDate || r.withdrawalDate) }}</td><td><strong class="remark-text">{{ r.remark || '-' }}</strong></td><td>{{ formatDateTime(r.createdAt) }}</td><td v-if="detail.repayments"><button @click="deleteRepayment(r)">删除</button></td></tr>
-            <tr v-if="detailRecords.length===0"><td :colspan="detail.repayments ? 5 : 4">暂无记录</td></tr>
+            <tr v-for="r in detailRecords" :key="r.id"><td>{{ money(r.amount) }}</td><td v-if="showReportBorrowActions">{{ money(r.paidAmount) }}</td><td>{{ formatDate(r.repaymentDate || r.withdrawalDate) }}</td><td><strong class="remark-text">{{ r.remark || '-' }}</strong></td><td>{{ formatDateTime(r.createdAt) }}</td><td v-if="detail.repayments || showReportBorrowActions"><button v-if="detail.repayments" @click="deleteRepayment(r)">删除</button><button v-if="showReportBorrowActions" type="button" @click="openReportBorrowRepayments(r)">查看详情</button></td></tr>
+            <tr v-if="detailRecords.length===0"><td :colspan="detailTableColspan">暂无记录</td></tr>
             </tbody>
           </table>
         </div>
         <div class="pager"><button type="button" @click="changeDetailPage(-1)" :disabled="detailPage<=1">上一页</button><span>第 {{ detailPage }} 页 / 共 {{ pageCount(detailPageData.total, detailPageData.size) }} 页</span><button type="button" @click="changeDetailPage(1)" :disabled="detailPage>=pageCount(detailPageData.total, detailPageData.size)">下一页</button></div>
-        <div class="modal-actions"><button type="button" @click="showDetail=false">关闭</button></div>
+        <div class="modal-actions"><button type="button" @click="closeDetail">关闭</button></div>
       </section>
 
       <form class="modal" v-if="showUser" @submit.prevent="saveUser">

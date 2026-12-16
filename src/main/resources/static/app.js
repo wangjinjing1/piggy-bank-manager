@@ -50,6 +50,7 @@ Vue.createApp({
       detailType: 'BORROW',
       detailPage: 1,
       detail: {},
+      detailParent: null,
       borrowForm: { id: null, ownerUserId: null, borrowerName: '', status: 'NORMAL', phone: '', email: '', amount: null, borrowDate: today, dueDate: '9999-12-31', remark: '' },
       repayForm: { amount: null, repaymentDate: today, remark: '' },
       depositForm: { id: null, ownerUserId: null, depositorName: '', billType: 'DEPOSIT', amount: null, bank: '', depositDate: today, dueDate: '9999-12-31', status: 'NORMAL', remark: '' },
@@ -70,11 +71,22 @@ Vue.createApp({
     detailPageData() {
       return this.detail.repayments || this.detail.withdrawals || this.detail.records || { items: [], total: 0, size: 10 };
     },
+    showReportBorrowActions() {
+      return this.detail.isReportDetail && this.detailType === 'BORROW';
+    },
+    detailTableColspan() {
+      if (this.showReportBorrowActions) return 6;
+      return this.detail.repayments ? 5 : 4;
+    },
+    detailAmountLabel() {
+      return this.showReportBorrowActions ? '还款总金额' : '金额';
+    },
     detailRecords() {
       const rows = this.detailPageData.items || [];
       return rows.map((row) => ({
         ...row,
         amount: row.amount || row.remainingAmount || 0,
+        paidAmount: row.paidAmount || 0,
         repaymentDate: row.repaymentDate || row.borrowDate || row.depositDate,
         withdrawalDate: row.withdrawalDate,
         remark: row.remark || row.bank || row.email || ''
@@ -322,13 +334,38 @@ Vue.createApp({
     async openReportDetail(group) {
       this.detailType = this.reportQuery.type;
       this.detailPage = 1;
+      const items = group.items || [];
+      const firstItem = items[0] || {};
+      const paidTotal = items.reduce((total, item) => total + Number(item.paidAmount || 0), 0);
+      this.detailParent = null;
       this.detail = {
-        bill: { amount: group.total, remainingAmount: group.total, remark: `${group.name || '-'} 共 ${group.count} 笔` },
-        records: { items: group.items, total: group.items.length, size: group.items.length || 1 }
+        isReportDetail: true,
+        bill: {
+          ownerUserId: firstItem.ownerUserId || this.me.userId,
+          borrowerName: this.reportQuery.type === 'BORROW' ? group.name : '',
+          depositorName: this.reportQuery.type === 'DEPOSIT' ? group.name : '',
+          amount: this.reportQuery.type === 'BORROW' ? paidTotal : group.total,
+          remainingAmount: group.total,
+          remark: `${group.name || '-'} 共 ${group.count} 笔`
+        },
+        records: { items, total: items.length, size: items.length || 1 }
       };
       this.showDetail = true;
     },
+    async openReportBorrowRepayments(bill) {
+      this.detailParent = {
+        detailType: this.detailType,
+        detailPage: this.detailPage,
+        activeBill: this.activeBill,
+        detail: this.detail
+      };
+      this.detailType = 'BORROW';
+      this.activeBill = bill;
+      this.detailPage = 1;
+      await this.loadDetail();
+    },
     async openBorrowDetail(bill) {
+      this.detailParent = null;
       this.detailType = 'BORROW';
       this.activeBill = bill;
       this.detailPage = 1;
@@ -336,6 +373,7 @@ Vue.createApp({
       this.showDetail = true;
     },
     async openDepositDetail(bill) {
+      this.detailParent = null;
       this.detailType = 'DEPOSIT';
       this.activeBill = bill;
       this.detailPage = 1;
@@ -368,6 +406,17 @@ Vue.createApp({
       if (next < 1 || next > this.pageCount(pageData.total, pageData.size)) return;
       this.detailPage = next;
       await this.loadDetail();
+    },
+    closeDetail() {
+      if (this.detailParent) {
+        this.detailType = this.detailParent.detailType;
+        this.detailPage = this.detailParent.detailPage;
+        this.activeBill = this.detailParent.activeBill;
+        this.detail = this.detailParent.detail;
+        this.detailParent = null;
+        return;
+      }
+      this.showDetail = false;
     },
     async exportReport() {
       await this.run(async () => {

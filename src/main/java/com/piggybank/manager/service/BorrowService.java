@@ -268,7 +268,7 @@ public class BorrowService {
                 .ge(start != null, BorrowBill::getBorrowDate, start)
                 .le(BorrowBill::getBorrowDate, end == null ? FAR_FUTURE : end)
                 .like(StringUtils.hasText(name), BorrowBill::getBorrowerName, name)
-                .orderByDesc(BorrowBill::getBorrowDate));
+                .orderByDesc(BorrowBill::getCreatedAt));
     }
 
     public List<BorrowBill> dueBills() {
@@ -347,6 +347,7 @@ public class BorrowService {
                     data.put("items", bills);
                     return data;
                 })
+                .filter(group -> ((BigDecimal) group.get("total")).compareTo(BigDecimal.ZERO) != 0)
                 .toList();
         BigDecimal total = groups.stream()
                 .map(item -> (BigDecimal) item.get("total"))
