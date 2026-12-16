@@ -28,13 +28,36 @@ const formatDateTimeValue = (value) => {
 };
 
 // 单页应用的全部状态和页面动作都集中在这里，方便排查前端交互问题。
+const iconPaths = {
+  ledger: ['M5 3h14v18H5z', 'M8 7h8M8 11h8M8 15h5'],
+  borrow: ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6M8 12h8M8 16h5'],
+  overdue: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', 'M12 7v6M12 17h.01'],
+  deposit: ['M20 6c0 2-16 2-16 0s16-2 16 0', 'M4 6v12c0 3 16 3 16 0V6M4 10c0 3 16 3 16 0M4 14c0 3 16 3 16 0'],
+  report: ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6M8 17v-3M12 17v-6M16 17v-4'],
+  settings: ['M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z', 'M15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0'],
+  user: ['M16 7a4 4 0 1 0-8 0 4 4 0 0 0 8 0', 'M4 21v-3a8 8 0 0 1 16 0v3'],
+  shield: ['M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7z', 'M12 8v7M12 18h.01'],
+  logout: ['M9 4H4v16h5M13 7l5 5-5 5M8 12h12'],
+  chevron: ['m6 9 6 6 6-6'],
+  plus: ['M12 5v14M5 12h14'],
+  link: ['M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 0 0-7-7l-2 2', 'M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 0 0 7 7l2-2'],
+  sort: ['M8 4v16m-4-4 4 4 4-4M16 20V4m-4 4 4-4 4 4'],
+  more: ['M5 12h.01M12 12h.01M19 12h.01']
+};
+const AppIcon = {
+  props: ['name'],
+  computed: { paths() { return iconPaths[this.name] || []; } },
+  template: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="(path, index) in paths" :key="index" :d="path" /></svg>'
+};
 Vue.createApp({
+  components: { AppIcon },
   data() {
     const today = new Date().toISOString().slice(0, 10);
     return {
       token: localStorage.getItem('token') || '',
       me: JSON.parse(localStorage.getItem('me') || '{}'),
       view: 'borrow',
+      settingsOpen: true,
       titles: { borrow: '借账单', overdue: '逾期借条', deposit: '存账单', report: '统计导出', users: '用户管理', blacklist: 'IP 黑名单' },
       error: '',
       showMessage: false, messageTitle: '', messageText: '', messageCopyText: '',
@@ -61,9 +84,14 @@ Vue.createApp({
     };
   },
   async mounted() {
+    document.addEventListener('click', this.closeRowMenus);
     if (this.token) await this.refresh();
   },
+  beforeUnmount() { document.removeEventListener('click', this.closeRowMenus); },
   computed: {
+    pageDescription() {
+      return { borrow: '管理借款记录与还款进度', overdue: '跟进逾期借款与邮件提醒', deposit: '管理存款、取款与账户余额', report: '按借款人或存款人汇总并导出账单', users: '管理系统用户与访问角色', blacklist: '管理受限 IP 与访问安全' }[this.view];
+    },
     detailTitle() {
       if (this.detailType === 'DEPOSIT') return '存账单详情';
       return '借账单详情';
@@ -94,6 +122,11 @@ Vue.createApp({
     }
   },
   methods: {
+    closeRowMenus(event) {
+      document.querySelectorAll('.row-more[open]').forEach((menu) => {
+        if (!menu.contains(event.target)) menu.open = false;
+      });
+    },
     async run(fn) {
       this.error = '';
       try { return await fn(); } catch (e) { this.error = e.message; this.openMessage('提示', e.message || '操作失败'); }
